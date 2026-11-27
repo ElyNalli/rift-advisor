@@ -1,0 +1,8 @@
+{
+  "ios": {
+    "CFBundleDisplayName": "Rift Advisor"
+  },
+  "android": {
+    "app_name": "Rift Advisor"
+  }
+}

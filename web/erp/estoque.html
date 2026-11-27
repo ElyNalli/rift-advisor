@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="pt-BR" class="i18n-loading">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Rift Advisor: escolha seu campeão e rota e receba runas, itens e dicas contra o time inimigo.">
+  <meta name="theme-color" content="#050608">
+  <title data-i18n="erp.menu.estoque">Estoque · Rift Advisor</title>
+  <link rel="icon" href="../img/logo.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&amp;family=Inter:wght@400;500;600&amp;display=swap">
+  <link rel="stylesheet" href="../css/main.css">
+  <script>
+    // Os módulos JavaScript precisam de um servidor HTTP (npm start na pasta web).
+    if (location.protocol === 'file:') document.addEventListener('DOMContentLoaded', function () {
+      document.documentElement.classList.remove('i18n-loading');
+      document.body.insertAdjacentHTML('afterbegin', '<p class="alert alert-error" style="margin:1rem">Abra o site pelo servidor: na pasta <b>web</b> execute <b>npm start</b> e acesse http://localhost:5500</p>');
+    });
+    setTimeout(function () { document.documentElement.classList.remove('i18n-loading'); }, 3000);
+  </script>
+</head>
+<body class="erp" data-page="estoque">
+<a class="sr-only" href="#main" data-i18n="nav.skip">Pular para o conteúdo</a>
+<header class="erp-header">
+  <div class="left">
+    <button type="button" class="nav-toggle" aria-controls="erp-sidebar" aria-expanded="false" data-i18n-aria-label="nav.menu"><span></span><span></span><span></span></button>
+    <a class="brand" href="index.html"><img src="../img/logo.svg" alt="" width="32" height="32"><span data-i18n="app.erpName">Rift Advisor ERP</span></a>
+  </div>
+  <div class="right">
+    <div id="user-box" class="user-box"></div>
+    <label class="sr-only" for="lang-select" data-i18n="nav.language">Idioma</label>
+    <select id="lang-select" class="lang-select"></select>
+    <button type="button" class="btn btn-sm btn-ghost" data-action="logout" data-i18n="nav.logout">Sair</button>
+  </div>
+</header>
+<aside class="erp-sidebar" id="erp-sidebar">
+  <a class="brand erp-brand" href="index.html"><img src="../img/logo.svg" alt="" width="32" height="32"><span data-i18n="app.erpName">Rift Advisor ERP</span></a>
+  <nav data-i18n-aria-label="erp.menuLabel">
+      <section>
+        <h2 data-i18n="erp.groups.general">Geral</h2>
+        <ul>
+          <li data-perfis="admin,editor,financeiro"><a href="index.html" data-page="dashboard"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M3 13h8V3H3zm10 8h8V11h-8zM3 21h8v-6H3zm10-18v6h8V3z"/></svg><span data-i18n="erp.menu.dashboard">Painel</span></a></li>
+        </ul>
+      </section>
+      <section>
+        <h2 data-i18n="erp.groups.registers">Cadastros</h2>
+        <ul>
+          <li data-perfis="admin,editor"><a href="jogadores.html" data-page="jogadores"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M16 11a4 4 0 1 0-4-4 4 4 0 0 0 4 4zM8 12a3 3 0 1 0-3-3 3 3 0 0 0 3 3zm8 2c-3 0-8 1.5-8 4.5V21h16v-2.5c0-3-5-4.5-8-4.5zM8 14c-.4 0-.9 0-1.4.1A5 5 0 0 1 9 18.5V21H1v-2.5C1 16 5 14 8 14z"/></svg><span data-i18n="erp.menu.jogadores">Jogadores (clientes)</span></a></li>
+          <li data-perfis="admin,financeiro"><a href="parceiros.html" data-page="parceiros"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 7V3H2v18h20V7zM6 19H4v-2h2zm0-4H4v-2h2zm0-4H4V9h2zm0-4H4V5h2zm4 12H8v-2h2zm0-4H8v-2h2zm0-4H8V9h2zm0-4H8V5h2zm10 12h-8v-2h2v-2h-2v-2h2v-2h-2V9h8z"/></svg><span data-i18n="erp.menu.parceiros">Parceiros (fornecedores)</span></a></li>
+          <li data-perfis="admin,financeiro"><a href="produtos.html" data-page="produtos"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M21 8 12 3 3 8v8l9 5 9-5zM12 5.3 18.6 9 12 12.7 5.4 9zM5 10.7l6 3.4v5.3l-6-3.3zm8 8.7v-5.3l6-3.4v5.4z"/></svg><span data-i18n="erp.menu.produtos">Skins (produtos)</span></a></li>
+        </ul>
+      </section>
+      <section>
+        <h2 data-i18n="erp.groups.content">Conteúdo</h2>
+        <ul>
+          <li data-perfis="admin,editor"><a href="conteudo.html" data-page="conteudo"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M4 2h12l4 4v16H4zm11 1.5V7h3.5zM7 11h10v2H7zm0 4h10v2H7zm0-8h6v2H7z"/></svg><span data-i18n="erp.menu.conteudo">Builds e dicas</span></a></li>
+        </ul>
+      </section>
+      <section>
+        <h2 data-i18n="erp.groups.commercial">Comercial</h2>
+        <ul>
+          <li data-perfis="admin,financeiro"><a href="vendas.html" data-page="vendas"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 18a2 2 0 1 0 2 2 2 2 0 0 0-2-2zm10 0a2 2 0 1 0 2 2 2 2 0 0 0-2-2zM5.2 4H2V2h4.6l.9 2H21l-3.6 8H8.1l-1 2H19v2H4l2.4-4.6z"/></svg><span data-i18n="erp.menu.vendas">Vendas</span></a></li>
+          <li data-perfis="admin,financeiro"><a href="estoque.html" data-page="estoque"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M20 2H4v4h16zM4 8v14h16V8zm11 6H9v-2h6z"/></svg><span data-i18n="erp.menu.estoque">Estoque</span></a></li>
+          <li data-perfis="admin,financeiro"><a href="financeiro.html" data-page="financeiro"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M11 17h2v-1h1a1 1 0 0 0 1-1v-3a1 1 0 0 0-1-1h-3v-1h4V8h-2V7h-2v1h-1a1 1 0 0 0-1 1v3a1 1 0 0 0 1 1h3v1H9v2h2zM20 4H4a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2zm0 14H4V6h16z"/></svg><span data-i18n="erp.menu.financeiro">Financeiro</span></a></li>
+        </ul>
+      </section>
+      <section>
+        <h2 data-i18n="erp.groups.admin">Administração</h2>
+        <ul>
+          <li data-perfis="admin"><a href="usuarios.html" data-page="usuarios"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 1 3 5v6c0 5.5 3.8 10.7 9 12 5.2-1.3 9-6.5 9-12V5zm0 6a3 3 0 1 1-3 3 3 3 0 0 1 3-3zm5.1 10.3A8.3 8.3 0 0 1 12 21a8.3 8.3 0 0 1-5.1-3.7C7 15.3 10 14.5 12 14.5s5 .8 5.1 2.8z"/></svg><span data-i18n="erp.menu.usuarios">Usuários e perfis</span></a></li>
+          <li data-perfis="admin"><a href="logs.html" data-page="logs"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M13 3a9 9 0 0 0-9 9H1l4 4 4-4H6a7 7 0 1 1 2 4.9l-1.4 1.4A9 9 0 1 0 13 3zm-1 5v5l4.3 2.5.7-1.2-3.5-2.1V8z"/></svg><span data-i18n="erp.menu.logs">Log de ações</span></a></li>
+        </ul>
+      </section>
+      <section>
+        <h2 data-i18n="erp.groups.site">Site</h2>
+        <ul>
+          <li data-perfis="admin,editor,financeiro"><a href="../index.html" data-page="site"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M20 11H7.8l5.6-5.6L12 4l-8 8 8 8 1.4-1.4L7.8 13H20z"/></svg><span data-i18n="erp.menu.site">Voltar ao site</span></a></li>
+        </ul>
+      </section>
+  </nav>
+</aside>
+<div class="overlay hidden"></div>
+<main class="erp-main" id="main">
+  <div class="page-title">
+    <div>
+      <h1 data-i18n="erp.estoque.title">Estoque</h1>
+      <p class="muted" data-i18n="erp.estoque.subtitle">Saldo de cada skin (sim, skins digitais com estoque — faz parte da piada) e movimentações.</p>
+    </div>
+  </div>
+  <section class="panel" aria-labelledby="balance-title"><h2 id="balance-title" data-i18n="erp.estoque.balance">Saldo atual</h2><div id="balance"></div></section>
+  <section class="panel mt-2" aria-labelledby="mov-title">
+    <div class="panel-header"><h2 id="mov-title" data-i18n="erp.estoque.movements">Movimentações</h2>
+      <button type="button" class="btn btn-primary btn-sm" id="btn-new" data-i18n="erp.estoque.newMovement">+ Repor / ajustar</button></div>
+    <div id="crud-root"></div>
+  </section>
+</main>
+<footer class="site-footer">
+  <div class="container">
+    <p>© <span id="year">2026</span> <span data-i18n="app.name">Rift Advisor</span> — <span data-i18n="erp.footer">painel administrativo.</span></p>
+    <p data-i18n="erp.currencyNote">Valores armazenados em reais (BRL); em outros idiomas são convertidos por uma cotação de referência.</p>
+  </div>
+</footer>
+<script type="module" src="../js/pages/erp/estoque.js"></script>
+</body>
+</html>

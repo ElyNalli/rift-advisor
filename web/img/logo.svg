@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="Rift Advisor">
+  <defs>
+    <linearGradient id="g" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#f0e6d2"/><stop offset=".45" stop-color="#c8aa6e"/><stop offset="1" stop-color="#785a28"/>
+    </linearGradient>
+  </defs>
+  <path d="M32 2 58 17v30L32 62 6 47V17z" fill="#050608" stroke="url(#g)" stroke-width="3"/>
+  <path d="M32 10 51 21v22L32 54 13 43V21z" fill="none" stroke="#463714" stroke-width="1.5"/>
+  <path d="M24 18h11a8 8 0 0 1 2 15.7L44 46h-7l-6.2-11.5H30V46h-6zm6 5v6.6h4.4a3.3 3.3 0 0 0 0-6.6z" fill="url(#g)"/>
+</svg>

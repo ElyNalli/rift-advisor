@@ -1,0 +1,8 @@
+{
+  "ios": {
+    "CFBundleDisplayName": "Conselheiro do Rift"
+  },
+  "android": {
+    "app_name": "Conselheiro do Rift"
+  }
+}

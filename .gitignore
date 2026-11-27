@@ -1,0 +1,20 @@
+# dependências
+node_modules/
+
+# banco SQLite e cache da Riot (são recriados ao iniciar a API)
+api/data/
+.env
+
+# Expo / React Native
+mobile/.expo/
+mobile/dist/
+mobile/android/
+mobile/ios/
+*.apk
+*.aab
+
+# sistema e editores
+.DS_Store
+Thumbs.db
+.vscode/
+*.log

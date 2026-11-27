@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="pt-BR" class="i18n-loading">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Rift Advisor: escolha seu campeão e rota e receba runas, itens e dicas contra o time inimigo.">
+  <meta name="theme-color" content="#050608">
+  <title data-i18n="page.mySkins">Minhas skins · Rift Advisor</title>
+  <link rel="icon" href="img/logo.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&amp;family=Inter:wght@400;500;600&amp;display=swap">
+  <link rel="stylesheet" href="css/main.css">
+  <script>
+    // Os módulos JavaScript precisam de um servidor HTTP (npm start na pasta web).
+    if (location.protocol === 'file:') document.addEventListener('DOMContentLoaded', function () {
+      document.documentElement.classList.remove('i18n-loading');
+      document.body.insertAdjacentHTML('afterbegin', '<p class="alert alert-error" style="margin:1rem">Abra o site pelo servidor: na pasta <b>web</b> execute <b>npm start</b> e acesse http://localhost:5500</p>');
+    });
+    setTimeout(function () { document.documentElement.classList.remove('i18n-loading'); }, 3000);
+  </script>
+</head>
+<body data-page="myskins">
+<a class="sr-only" href="#main" data-i18n="nav.skip">Pular para o conteúdo</a>
+<header class="site-header">
+  <div class="container">
+    <a class="brand" href="index.html"><img src="img/logo.svg" alt="" width="32" height="32"><span data-i18n="app.name">Rift Advisor</span></a>
+    <button type="button" class="nav-toggle" aria-controls="main-nav" aria-expanded="false" data-i18n-aria-label="nav.menu"><span></span><span></span><span></span></button>
+    <nav id="main-nav" class="main-nav" data-i18n-aria-label="nav.main">
+      <ul>
+        <li><a href="index.html" data-page="home" data-i18n="nav.home">Início</a></li>
+        <li><a href="campeoes.html" data-page="champions" data-i18n="nav.champions">Campeões</a></li>
+        <li><a href="analise.html" data-page="analysis" data-i18n="nav.analysis">Análise</a></li>
+        <li><a href="sobre.html" data-page="about" data-i18n="nav.about">Sobre e contato</a></li>
+        <li data-auth="player" class="hidden"><a href="minhas-skins.html" data-page="myskins" data-i18n="nav.mySkins">Minhas skins</a></li>
+        <li data-auth="staff" class="hidden"><a href="erp/index.html" data-i18n="nav.erp">Painel ERP</a></li>
+        <li data-auth="guest"><a href="login.html" data-page="login" data-i18n="nav.login">Entrar</a></li>
+        <li data-auth="guest"><a href="cadastro.html" data-page="register" data-i18n="nav.register">Criar conta</a></li>
+        <li data-auth="user" class="hidden"><button type="button" class="link" data-action="logout" data-i18n="nav.logout">Sair</button></li>
+      </ul>
+      <div class="nav-tools">
+        <label class="sr-only" for="lang-select" data-i18n="nav.language">Idioma</label>
+        <select id="lang-select" class="lang-select"></select>
+        <span data-auth="user" class="badge hidden" id="user-badge"></span>
+      </div>
+    </nav>
+  </div>
+</header>
+<main id="main">
+  <div class="container">
+    <section aria-labelledby="my-title">
+      <div class="panel-header">
+        <div>
+          <h1 id="my-title" data-i18n="mySkins.title">Minhas skins</h1>
+          <p class="muted" data-i18n="mySkins.subtitle">Sua coleção comprada na loja (fictícia) do Rift Advisor.</p>
+        </div>
+        <span class="badge" data-i18n="shop.simulated">Loja fictícia · pagamento simulado</span>
+      </div>
+      <div id="my-summary" class="kpis mb-1"></div>
+      <div id="my-list" class="mt-1" aria-live="polite"></div>
+    </section>
+  </div>
+</main>
+<footer class="site-footer">
+  <div class="container">
+    <p>© <span id="year">2026</span> <span data-i18n="app.name">Rift Advisor</span> — <span data-i18n="footer.tagline">seu conselheiro de builds para a Summoner's Rift.</span></p>
+    <p data-i18n="footer.legal">Rift Advisor não é endossado pela Riot Games e não reflete as opiniões da Riot Games. League of Legends e Riot Games são marcas registradas da Riot Games, Inc.</p>
+  </div>
+</footer>
+<script type="module" src="js/pages/my-skins.js"></script>
+</body>
+</html>

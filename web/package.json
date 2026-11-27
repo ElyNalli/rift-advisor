@@ -1,0 +1,7 @@
+{
+  "name": "rift-advisor-web",
+  "version": "1.0.0",
+  "description": "Front-end web (HTML5 + CSS3 + JavaScript puro) do Rift Advisor e do ERP",
+  "scripts": { "start": "node server.js" },
+  "license": "MIT"
+}

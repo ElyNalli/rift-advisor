@@ -1,0 +1,1648 @@
+{
+  "info": {
+    "name": "Rift Advisor API (EX4)",
+    "description": "Coleção de testes da API do Rift Advisor — Micaely Lima e Nickolas Souza.\n\nComo usar: importe no Postman, garanta que a API está rodando (npm start na pasta api) e use Run collection. O login guarda o token nas variáveis da coleção automaticamente.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "0. Saúde",
+      "item": [
+        {
+          "name": "Health check",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept-Language",
+                "value": "{{lang}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/health",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "health"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "pm.test('status ok', () => pm.expect(pm.response.json().status).to.eql('ok'));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "1. Autenticação (JWT)",
+      "item": [
+        {
+          "name": "Login admin (salva o token)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept-Language",
+                "value": "{{lang}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/auth/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "login"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"admin@riftadvisor.dev\",\n  \"senha\": \"Admin@123\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "const body = pm.response.json();",
+                  "pm.test('Devolve token JWT e perfil admin', () => { pm.expect(body.token).to.be.a('string'); pm.expect(body.usuario.perfil).to.eql('admin'); });",
+                  "pm.collectionVariables.set('token', body.token);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Login jogador (salva o token)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept-Language",
+                "value": "{{lang}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/auth/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "login"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"jogador@riftadvisor.dev\",\n  \"senha\": \"Jogador@123\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "pm.collectionVariables.set('playerToken', pm.response.json().token);",
+                  "pm.test('Perfil jogador', () => pm.expect(pm.response.json().usuario.perfil).to.eql('jogador'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Login com senha errada → 401",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept-Language",
+                "value": "{{lang}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/auth/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "login"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"admin@riftadvisor.dev\",\n  \"senha\": \"errada\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 401', () => pm.response.to.have.status(401));",
+                  "pm.test('Erro no formato padrão { error: { status, code, message } }', () => {",
+                  "  const e = pm.response.json().error;",
+                  "  pm.expect(e).to.be.an('object');",
+                  "  pm.expect(e).to.have.property('code');",
+                  "  pm.expect(e).to.have.property('message');",
+                  "  pm.expect(e.status).to.eql(pm.response.code);",
+                  "});",
+                  "pm.test('code INVALID_CREDENTIALS', () => pm.expect(pm.response.json().error.code).to.eql('INVALID_CREDENTIALS'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Usuário logado (GET /auth/me)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept-Language",
+                "value": "{{lang}}"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/auth/me",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "me"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "pm.test('E-mail do admin', () => pm.expect(pm.response.json().email).to.eql('admin@riftadvisor.dev'));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "2. Jogadores — recurso principal (EX3/EX4)",
+      "item": [
+        {
+          "name": "GET /jogadores (lista paginada)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept-Language",
+                "value": "{{lang}}"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/jogadores?page=1&limit=5",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "jogadores"
+              ],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "1"
+                },
+                {
+                  "key": "limit",
+                  "value": "5"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "const b = pm.response.json();",
+                  "pm.test('Tem data[] e pagination', () => { pm.expect(b.data).to.be.an('array'); pm.expect(b.pagination).to.include.keys('page','limit','total','totalPages'); });",
+                  "pm.test('Respeita o limit=5', () => pm.expect(b.data.length).to.be.at.most(5));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "GET /jogadores com pesquisa, filtro e ordenação",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept-Language",
+                "value": "{{lang}}"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/jogadores?q=a&elo=OURO&sort=-nivelConta",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "jogadores"
+              ],
+              "query": [
+                {
+                  "key": "q",
+                  "value": "a"
+                },
+                {
+                  "key": "elo",
+                  "value": "OURO"
+                },
+                {
+                  "key": "sort",
+                  "value": "-nivelConta"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Todos os resultados são do elo OURO', () => pm.response.json().data.forEach((j) => pm.expect(j.elo).to.eql('OURO')));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "POST /jogadores (incluir) → 201",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept-Language",
+                "value": "{{lang}}"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/jogadores",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "jogadores"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nome\": \"Jogador do Postman\",\n  \"email\": \"{{novoEmail}}\",\n  \"cpf\": \"{{novoCpf}}\",\n  \"dataNascimento\": \"2002-08-15\",\n  \"nivelConta\": 150,\n  \"elo\": \"OURO\",\n  \"rotaPrincipal\": \"MID\",\n  \"cep\": \"13465-000\",\n  \"cidade\": \"Americana\",\n  \"uf\": \"SP\",\n  \"ativo\": true\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// gera e-mail e CPF válidos e únicos a cada execução",
+                  "function cpf() {",
+                  "  const n = Array.from({ length: 9 }, () => Math.floor(Math.random() * 10));",
+                  "  const dv = (arr) => { const s = arr.reduce((a, d, i) => a + d * (arr.length + 1 - i), 0); const r = (s * 10) % 11; return r === 10 ? 0 : r; };",
+                  "  n.push(dv(n)); n.push(dv(n));",
+                  "  return n.join('');",
+                  "}",
+                  "pm.collectionVariables.set('novoCpf', cpf());",
+                  "pm.collectionVariables.set('novoEmail', 'postman' + Date.now() + '@exemplo.com');"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 201', () => pm.response.to.have.status(201));",
+                  "pm.test('Cabeçalho Location', () => pm.response.to.have.header('Location'));",
+                  "const b = pm.response.json();",
+                  "pm.test('Devolve o jogador criado', () => { pm.expect(b.id).to.be.a('number'); pm.expect(b.cpf).to.eql(pm.collectionVariables.get('novoCpf')); });",
+                  "pm.collectionVariables.set('jogadorId', b.id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "GET /jogadores/{id} (detalhe)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept-Language",
+                "value": "{{lang}}"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/jogadores/{{jogadorId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "jogadores",
+                "{{jogadorId}}"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Mesmo id', () => pm.expect(pm.response.json().id).to.eql(Number(pm.collectionVariables.get('jogadorId'))));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "PUT /jogadores/{id} (alterar)",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Accept-Language",
+                "value": "{{lang}}"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/jogadores/{{jogadorId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "jogadores",
+                "{{jogadorId}}"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nome\": \"Jogador do Postman (alterado)\",\n  \"email\": \"{{novoEmail}}\",\n  \"cpf\": \"{{novoCpf}}\",\n  \"dataNascimento\": \"2002-08-15\",\n  \"nivelConta\": 300,\n  \"elo\": \"DIAMANTE\",\n  \"rotaPrincipal\": \"MID\",\n  \"cep\": \"13465-000\",\n  \"cidade\": \"Americana\",\n  \"uf\": \"SP\",\n  \"ativo\": true\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Nome e elo alterados', () => { const b = pm.response.json(); pm.expect(b.nome).to.include('alterado'); pm.expect(b.elo).to.eql('DIAMANTE'); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "PATCH /jogadores/{id} (alteração parcial)",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Accept-Language",
+                "value": "{{lang}}"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/jogadores/{{jogadorId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "jogadores",
+                "{{jogadorId}}"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"elo\": \"MESTRE\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Só o elo mudou', () => pm.expect(pm.response.json().elo).to.eql('MESTRE'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "POST com dados inválidos → 400",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept-Language",
+                "value": "{{lang}}"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/jogadores",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "jogadores"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nome\": \"X\",\n  \"email\": \"email-invalido\",\n  \"cpf\": \"111.111.111-11\",\n  \"dataNascimento\": \"2099-01-01\",\n  \"nivelConta\": \"abc\",\n  \"elo\": \"NENHUM\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 400', () => pm.response.to.have.status(400));",
+                  "pm.test('Erro no formato padrão { error: { status, code, message } }', () => {",
+                  "  const e = pm.response.json().error;",
+                  "  pm.expect(e).to.be.an('object');",
+                  "  pm.expect(e).to.have.property('code');",
+                  "  pm.expect(e).to.have.property('message');",
+                  "  pm.expect(e.status).to.eql(pm.response.code);",
+                  "});",
+                  "const d = pm.response.json().error.details;",
+                  "pm.test('Lista os campos com erro', () => { const f = d.map((x) => x.field); ['nome','email','cpf','dataNascimento','nivelConta','elo','rotaPrincipal'].forEach((c) => pm.expect(f).to.include(c)); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "POST com e-mail repetido → 409",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept-Language",
+                "value": "{{lang}}"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/jogadores",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "jogadores"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nome\": \"Jogador do Postman\",\n  \"email\": \"{{novoEmail}}\",\n  \"cpf\": \"\",\n  \"dataNascimento\": \"2002-08-15\",\n  \"nivelConta\": 150,\n  \"elo\": \"OURO\",\n  \"rotaPrincipal\": \"MID\",\n  \"cep\": \"13465-000\",\n  \"cidade\": \"Americana\",\n  \"uf\": \"SP\",\n  \"ativo\": true\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 409', () => pm.response.to.have.status(409));",
+                  "pm.test('Erro no formato padrão { error: { status, code, message } }', () => {",
+                  "  const e = pm.response.json().error;",
+                  "  pm.expect(e).to.be.an('object');",
+                  "  pm.expect(e).to.have.property('code');",
+                  "  pm.expect(e).to.have.property('message');",
+                  "  pm.expect(e.status).to.eql(pm.response.code);",
+                  "});",
+                  "pm.test('code EMAIL_IN_USE', () => pm.expect(pm.response.json().error.code).to.eql('EMAIL_IN_USE'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Sem token → 401",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept-Language",
+                "value": "{{lang}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/jogadores",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "jogadores"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 401', () => pm.response.to.have.status(401));",
+                  "pm.test('Erro no formato padrão { error: { status, code, message } }', () => {",
+                  "  const e = pm.response.json().error;",
+                  "  pm.expect(e).to.be.an('object');",
+                  "  pm.expect(e).to.have.property('code');",
+                  "  pm.expect(e).to.have.property('message');",
+                  "  pm.expect(e.status).to.eql(pm.response.code);",
+                  "});",
+                  "pm.test('code TOKEN_MISSING', () => pm.expect(pm.response.json().error.code).to.eql('TOKEN_MISSING'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Perfil sem permissão (jogador) → 403",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept-Language",
+                "value": "{{lang}}"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{playerToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/jogadores",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "jogadores"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 403', () => pm.response.to.have.status(403));",
+                  "pm.test('Erro no formato padrão { error: { status, code, message } }', () => {",
+                  "  const e = pm.response.json().error;",
+                  "  pm.expect(e).to.be.an('object');",
+                  "  pm.expect(e).to.have.property('code');",
+                  "  pm.expect(e).to.have.property('message');",
+                  "  pm.expect(e.status).to.eql(pm.response.code);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Erro em inglês (Accept-Language: en)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept-Language",
+                "value": "en-US"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/jogadores/999999",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "jogadores",
+                "999999"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 404', () => pm.response.to.have.status(404));",
+                  "pm.test('Erro no formato padrão { error: { status, code, message } }', () => {",
+                  "  const e = pm.response.json().error;",
+                  "  pm.expect(e).to.be.an('object');",
+                  "  pm.expect(e).to.have.property('code');",
+                  "  pm.expect(e).to.have.property('message');",
+                  "  pm.expect(e.status).to.eql(pm.response.code);",
+                  "});",
+                  "pm.test('Mensagem em inglês', () => pm.expect(pm.response.json().error.message).to.eql('Record not found.'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "DELETE /jogadores/{id} (excluir) → 204",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Accept-Language",
+                "value": "{{lang}}"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/jogadores/{{jogadorId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "jogadores",
+                "{{jogadorId}}"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 204', () => pm.response.to.have.status(204));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "GET após excluir → 404",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept-Language",
+                "value": "{{lang}}"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/jogadores/{{jogadorId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "jogadores",
+                "{{jogadorId}}"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 404', () => pm.response.to.have.status(404));",
+                  "pm.test('Erro no formato padrão { error: { status, code, message } }', () => {",
+                  "  const e = pm.response.json().error;",
+                  "  pm.expect(e).to.be.an('object');",
+                  "  pm.expect(e).to.have.property('code');",
+                  "  pm.expect(e).to.have.property('message');",
+                  "  pm.expect(e.status).to.eql(pm.response.code);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "3. Dados do jogo e análise",
+      "item": [
+        {
+          "name": "Campeões (pesquisa)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept-Language",
+                "value": "{{lang}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/lol/campeoes?q=jin&limit=5",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "lol",
+                "campeoes"
+              ],
+              "query": [
+                {
+                  "key": "q",
+                  "value": "jin"
+                },
+                {
+                  "key": "limit",
+                  "value": "5"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Encontra a Jinx', () => pm.expect(pm.response.json().data.map((c) => c.id)).to.include('Jinx'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Análise: Garen no topo contra Teemo",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept-Language",
+                "value": "{{lang}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/lol/analise?campeao=Garen&rota=TOP&inimigos=Teemo,Soraka",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "lol",
+                "analise"
+              ],
+              "query": [
+                {
+                  "key": "campeao",
+                  "value": "Garen"
+                },
+                {
+                  "key": "rota",
+                  "value": "TOP"
+                },
+                {
+                  "key": "inimigos",
+                  "value": "Teemo,Soraka"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "const b = pm.response.json();",
+                  "pm.test('Tem runas, itens e build adaptada', () => { pm.expect(b.runes.primary.keystone).to.have.property('name'); pm.expect(b.items.adapted.order.length).to.be.above(2); });",
+                  "pm.test('Itens contra cada inimigo', () => b.enemies.forEach((e) => pm.expect(e.counterItems.length).to.be.above(0)));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Análise com rota inválida → 400",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept-Language",
+                "value": "{{lang}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/lol/analise?campeao=Garen&rota=MEIO",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "lol",
+                "analise"
+              ],
+              "query": [
+                {
+                  "key": "campeao",
+                  "value": "Garen"
+                },
+                {
+                  "key": "rota",
+                  "value": "MEIO"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 400', () => pm.response.to.have.status(400));",
+                  "pm.test('Erro no formato padrão { error: { status, code, message } }', () => {",
+                  "  const e = pm.response.json().error;",
+                  "  pm.expect(e).to.be.an('object');",
+                  "  pm.expect(e).to.have.property('code');",
+                  "  pm.expect(e).to.have.property('message');",
+                  "  pm.expect(e.status).to.eql(pm.response.code);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Campeão inexistente → 404",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept-Language",
+                "value": "{{lang}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/lol/analise?campeao=Xablau&rota=MID",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "lol",
+                "analise"
+              ],
+              "query": [
+                {
+                  "key": "campeao",
+                  "value": "Xablau"
+                },
+                {
+                  "key": "rota",
+                  "value": "MID"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 404', () => pm.response.to.have.status(404));",
+                  "pm.test('Erro no formato padrão { error: { status, code, message } }', () => {",
+                  "  const e = pm.response.json().error;",
+                  "  pm.expect(e).to.be.an('object');",
+                  "  pm.expect(e).to.have.property('code');",
+                  "  pm.expect(e).to.have.property('message');",
+                  "  pm.expect(e.status).to.eql(pm.response.code);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "4. Loja de skins → ERP",
+      "item": [
+        {
+          "name": "Vitrine (logado como jogador)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept-Language",
+                "value": "{{lang}}"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{playerToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/loja/skins",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "loja",
+                "skins"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "const livre = pm.response.json().data.find((s) => !s.jaPossui && !s.esgotada);",
+                  "pm.test('Há skin disponível para comprar', () => pm.expect(livre).to.be.an('object'));",
+                  "if (livre) pm.collectionVariables.set('skinId', livre.id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Comprar skin (boleto simulado) → 201",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept-Language",
+                "value": "{{lang}}"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{playerToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/loja/compras",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "loja",
+                "compras"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"itens\": [\n    {{skinId}}\n  ],\n  \"pagamento\": \"BOLETO\",\n  \"canal\": \"SITE\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 201', () => pm.response.to.have.status(201));",
+                  "const b = pm.response.json();",
+                  "pm.test('Pedido aberto (boleto) e simulado', () => { pm.expect(b.status).to.eql('ABERTA'); pm.expect(b.simulado).to.eql(true); });",
+                  "pm.collectionVariables.set('vendaId', b.id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Comprar a mesma skin de novo → 409",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept-Language",
+                "value": "{{lang}}"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{playerToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/loja/compras",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "loja",
+                "compras"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"itens\": [\n    {{skinId}}\n  ],\n  \"pagamento\": \"PIX\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 409', () => pm.response.to.have.status(409));",
+                  "pm.test('Erro no formato padrão { error: { status, code, message } }', () => {",
+                  "  const e = pm.response.json().error;",
+                  "  pm.expect(e).to.be.an('object');",
+                  "  pm.expect(e).to.have.property('code');",
+                  "  pm.expect(e).to.have.property('message');",
+                  "  pm.expect(e.status).to.eql(pm.response.code);",
+                  "});",
+                  "pm.test('code ALREADY_OWNED', () => pm.expect(pm.response.json().error.code).to.eql('ALREADY_OWNED'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Admin tentando comprar → 403",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept-Language",
+                "value": "{{lang}}"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/loja/compras",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "loja",
+                "compras"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"itens\": [\n    {{skinId}}\n  ],\n  \"pagamento\": \"PIX\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 403', () => pm.response.to.have.status(403));",
+                  "pm.test('Erro no formato padrão { error: { status, code, message } }', () => {",
+                  "  const e = pm.response.json().error;",
+                  "  pm.expect(e).to.be.an('object');",
+                  "  pm.expect(e).to.have.property('code');",
+                  "  pm.expect(e).to.have.property('message');",
+                  "  pm.expect(e.status).to.eql(pm.response.code);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Minhas skins",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept-Language",
+                "value": "{{lang}}"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{playerToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/loja/minhas-skins",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "loja",
+                "minhas-skins"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Inclui a skin comprada', () => pm.expect(pm.response.json().data.map((s) => s.id)).to.include(Number(pm.collectionVariables.get('skinId'))));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "5. ERP (perfis admin/financeiro)",
+      "item": [
+        {
+          "name": "Painel (dashboard)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept-Language",
+                "value": "{{lang}}"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/erp/dashboard",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "erp",
+                "dashboard"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Tem indicadores', () => pm.expect(pm.response.json()).to.include.keys('jogadores','vendasMes','receber','pagar','topSkins'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Vendas: o pedido da loja aparece",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept-Language",
+                "value": "{{lang}}"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/erp/vendas?limit=5",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "erp",
+                "vendas"
+              ],
+              "query": [
+                {
+                  "key": "limit",
+                  "value": "5"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Venda do Postman na lista', () => pm.expect(pm.response.json().data.map((v) => v.id)).to.include(Number(pm.collectionVariables.get('vendaId'))));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Financeiro: conta a receber da venda",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept-Language",
+                "value": "{{lang}}"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/erp/financeiro?tipo=RECEBER&q=Venda%20%23{{vendaId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "erp",
+                "financeiro"
+              ],
+              "query": [
+                {
+                  "key": "tipo",
+                  "value": "RECEBER"
+                },
+                {
+                  "key": "q",
+                  "value": "Venda%20%23{{vendaId}}"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "const c = pm.response.json().data.find((x) => x.venda_id === Number(pm.collectionVariables.get('vendaId')));",
+                  "pm.test('Conta aberta encontrada', () => { pm.expect(c).to.be.an('object'); pm.expect(c.status).to.eql('ABERTA'); });",
+                  "if (c) pm.collectionVariables.set('contaId', c.id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Financeiro: dar baixa na conta",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Accept-Language",
+                "value": "{{lang}}"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/erp/financeiro/{{contaId}}/pagar",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "erp",
+                "financeiro",
+                "{{contaId}}",
+                "pagar"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Conta paga', () => pm.expect(pm.response.json().status).to.eql('PAGA'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Estoque: reposição (entrada)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept-Language",
+                "value": "{{lang}}"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/erp/estoque/movimentos",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "erp",
+                "estoque",
+                "movimentos"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"produtoId\": 1,\n  \"tipo\": \"ENTRADA\",\n  \"quantidade\": 5,\n  \"motivo\": \"Reposição pelo Postman\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 201', () => pm.response.to.have.status(201));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Log de ações (somente admin)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept-Language",
+                "value": "{{lang}}"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/erp/logs?acao=COMPRAR&limit=3",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "erp",
+                "logs"
+              ],
+              "query": [
+                {
+                  "key": "acao",
+                  "value": "COMPRAR"
+                },
+                {
+                  "key": "limit",
+                  "value": "3"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Compra registrada no log', () => pm.expect(pm.response.json().data.length).to.be.above(0));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:3000/api"
+    },
+    {
+      "key": "lang",
+      "value": "pt-BR"
+    },
+    {
+      "key": "token",
+      "value": ""
+    },
+    {
+      "key": "playerToken",
+      "value": ""
+    },
+    {
+      "key": "jogadorId",
+      "value": ""
+    },
+    {
+      "key": "novoCpf",
+      "value": ""
+    },
+    {
+      "key": "novoEmail",
+      "value": ""
+    },
+    {
+      "key": "skinId",
+      "value": ""
+    },
+    {
+      "key": "vendaId",
+      "value": ""
+    },
+    {
+      "key": "contaId",
+      "value": ""
+    }
+  ]
+}

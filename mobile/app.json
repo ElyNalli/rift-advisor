@@ -1,0 +1,56 @@
+{
+  "expo": {
+    "name": "Rift Advisor",
+    "slug": "rift-advisor",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "scheme": "riftadvisor",
+    "userInterfaceStyle": "dark",
+    "backgroundColor": "#050608",
+    "splash": {
+      "image": "./assets/splash-icon.png",
+      "resizeMode": "contain",
+      "backgroundColor": "#050608"
+    },
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "dev.riftadvisor.app",
+      "infoPlist": {
+        "NSAppTransportSecurity": {
+          "NSAllowsArbitraryLoads": true
+        }
+      }
+    },
+    "android": {
+      "package": "dev.riftadvisor.app",
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/adaptive-icon.png",
+        "backgroundColor": "#050608"
+      },
+      "usesCleartextTraffic": true
+    },
+    "locales": {
+      "pt": "./locales/app/pt.json",
+      "en": "./locales/app/en.json",
+      "es": "./locales/app/es.json"
+    },
+    "plugins": [
+      "expo-router",
+      "expo-secure-store",
+      [
+        "expo-localization",
+        {
+          "supportedLocales": [
+            "pt-BR",
+            "en-US",
+            "es-ES"
+          ]
+        }
+      ]
+    ],
+    "extra": {
+      "apiPort": 3000
+    }
+  }
+}

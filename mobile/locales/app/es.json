@@ -1,0 +1,8 @@
+{
+  "ios": {
+    "CFBundleDisplayName": "Consejero de la Grieta"
+  },
+  "android": {
+    "app_name": "Consejero de la Grieta"
+  }
+}

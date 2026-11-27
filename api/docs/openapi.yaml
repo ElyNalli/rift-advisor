@@ -1,0 +1,385 @@
+openapi: 3.0.3
+info:
+  title: Rift Advisor API
+  version: 1.0.0
+  description: |
+    API REST do Rift Advisor (análise de campeões de League of Legends + ERP).
+    - Respostas em JSON; mensagens de erro traduzidas conforme `Accept-Language` (pt-BR, en-US, es-ES) ou `?lang=`.
+    - Autenticação JWT: faça `POST /auth/login` e envie `Authorization: Bearer <token>`.
+    - Perfis: **admin**, **editor**, **financeiro**, **jogador**.
+
+    Formato padrão de erro:
+    ```json
+    { "error": { "status": 400, "code": "VALIDATION_ERROR", "message": "Dados inválidos...",
+      "details": [ { "field": "email", "code": "INVALID_EMAIL", "message": "Informe um e-mail válido." } ] } }
+    ```
+servers:
+  - url: http://localhost:3000/api
+tags:
+  - name: Auth
+  - name: Jogadores
+    description: Recurso principal (EX3/EX4) — CRUD completo
+  - name: LoL
+    description: Dados do jogo e análise (públicos)
+  - name: Builds salvas
+  - name: Parceiros
+  - name: Conteúdo
+  - name: Loja
+    description: Loja lúdica de skins (pagamento simulado) — alimenta Vendas, Estoque e Financeiro
+  - name: Skins (produtos)
+  - name: ERP
+components:
+  securitySchemes:
+    bearerAuth: { type: http, scheme: bearer, bearerFormat: JWT }
+  parameters:
+    id: { name: id, in: path, required: true, schema: { type: integer }, example: 1 }
+    page: { name: page, in: query, schema: { type: integer, default: 1 } }
+    limit: { name: limit, in: query, schema: { type: integer, default: 10, maximum: 100 } }
+    q: { name: q, in: query, schema: { type: string }, description: Pesquisa textual }
+    sort: { name: sort, in: query, schema: { type: string }, description: 'Campo para ordenar; prefixo "-" = decrescente', example: -nivelConta }
+  responses:
+    BadRequest: { description: Erro de validação (400), content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+    Unauthorized: { description: Token ausente, inválido ou expirado (401), content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+    Forbidden: { description: Perfil sem permissão (403), content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+    NotFound: { description: Não encontrado (404), content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+    Conflict: { description: Conflito, ex. e-mail/CPF duplicado ou registro em uso (409), content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+    ServerError: { description: Erro interno (500), content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+  schemas:
+    Error:
+      type: object
+      properties:
+        error:
+          type: object
+          properties:
+            status: { type: integer, example: 400 }
+            code: { type: string, example: VALIDATION_ERROR }
+            message: { type: string, example: Dados inválidos. Corrija os campos destacados. }
+            details:
+              type: array
+              items: { type: object, properties: { field: { type: string }, code: { type: string }, message: { type: string } } }
+    Pagination:
+      type: object
+      properties: { page: { type: integer }, limit: { type: integer }, total: { type: integer }, totalPages: { type: integer } }
+    Session:
+      type: object
+      properties:
+        token: { type: string }
+        tokenType: { type: string, example: Bearer }
+        expiresAt: { type: string, format: date-time }
+        usuario: { type: object, properties: { id: { type: integer }, nome: { type: string }, email: { type: string }, perfil: { type: string } } }
+    JogadorInput:
+      type: object
+      required: [nome, email, dataNascimento, nivelConta, elo, rotaPrincipal]
+      properties:
+        nome: { type: string, minLength: 3, maxLength: 120, example: Ana Souza }
+        email: { type: string, format: email, example: ana@exemplo.com }
+        cpf: { type: string, description: CPF válido (com ou sem máscara), example: 529.982.247-25 }
+        dataNascimento: { type: string, format: date, example: '2000-05-10' }
+        nivelConta: { type: integer, minimum: 1, maximum: 3000, example: 230 }
+        elo: { type: string, enum: [FERRO, BRONZE, PRATA, OURO, PLATINA, ESMERALDA, DIAMANTE, MESTRE, GRAO_MESTRE, DESAFIANTE] }
+        rotaPrincipal: { type: string, enum: [TOP, JUNGLE, MID, ADC, SUPPORT] }
+        cep: { type: string, example: 01001-000 }
+        cidade: { type: string, example: São Paulo }
+        uf: { type: string, example: SP }
+        ativo: { type: boolean, default: true }
+    Jogador:
+      allOf:
+        - { $ref: '#/components/schemas/JogadorInput' }
+        - type: object
+          properties: { id: { type: integer }, criadoEm: { type: string }, atualizadoEm: { type: string } }
+    ParceiroInput:
+      type: object
+      required: [razaoSocial, cnpj, tipo, email, dataInicio, comissaoPercentual]
+      properties:
+        razaoSocial: { type: string, example: Academia Nexus LTDA }
+        nomeFantasia: { type: string }
+        cnpj: { type: string, example: 11.222.333/0001-81 }
+        tipo: { type: string, enum: [COACH, PATROCINADOR, STREAMER, LOJA] }
+        email: { type: string, format: email }
+        telefone: { type: string, example: (11) 99100-0000 }
+        dataInicio: { type: string, format: date }
+        comissaoPercentual: { type: number, minimum: 0, maximum: 100 }
+        cep: { type: string }
+        cidade: { type: string }
+        uf: { type: string }
+        ativo: { type: boolean }
+    BuildSalvaInput:
+      type: object
+      required: [campeaoId, rota, nome]
+      properties:
+        campeaoId: { type: string, example: Ahri }
+        rota: { type: string, enum: [TOP, JUNGLE, MID, ADC, SUPPORT] }
+        inimigos: { type: array, maxItems: 5, items: { type: string }, example: [Zed, LeeSin] }
+        nome: { type: string, example: Ahri contra assassinos }
+        observacao: { type: string }
+    BuildCuradaInput:
+      type: object
+      required: [campeaoId, rota, perfil, feiticos, runas, ordemHabilidades, itens]
+      properties:
+        campeaoId: { type: string, example: Viktor }
+        rota: { type: string, example: MID }
+        perfil: { type: string, enum: [MARKSMAN, FIGHTER, ASSASSIN, MAGE, APFIGHTER, TANK, ENCHANTER, SUPPORTTANK] }
+        feiticos: { type: array, items: { type: string }, example: [SummonerFlash, SummonerTeleport] }
+        runas: { type: object, example: { primaryPath: 8200, keystone: 8229, primary: [8226, 8210, 8237], secondaryPath: 8300, secondary: [8304, 8345] } }
+        ordemHabilidades: { type: string, example: Q > E > W }
+        itens: { type: object, example: { start: [1056, 2003], boots: 3020, core: [6655, 4645, 3089] } }
+        counters: { type: array, items: { type: string }, example: [Fizz, Zed] }
+    DicaInput:
+      type: object
+      required: [campeaoId, tipo, textoPt, textoEn]
+      properties:
+        campeaoId: { type: string, example: Morgana }
+        tipo: { type: string, enum: [JOGAR, CONTRA, MATCHUP] }
+        inimigoId: { type: string, description: Obrigatório para MATCHUP }
+        textoPt: { type: string }
+        textoEn: { type: string }
+        textoEs: { type: string }
+        ativo: { type: boolean }
+security:
+  - bearerAuth: []
+paths:
+  /health:
+    get: { tags: [Auth], security: [], summary: Verifica se a API está no ar, responses: { '200': { description: OK } } }
+
+  /auth/login:
+    post:
+      tags: [Auth]
+      security: []
+      summary: Login (gera token JWT válido por 2h)
+      requestBody:
+        required: true
+        content: { application/json: { schema: { type: object, properties: { email: { type: string }, senha: { type: string } } }, example: { email: admin@riftadvisor.dev, senha: Admin@123 } } }
+      responses:
+        '200': { description: Sessão criada, content: { application/json: { schema: { $ref: '#/components/schemas/Session' } } } }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+  /auth/registrar:
+    post:
+      tags: [Auth]
+      security: []
+      summary: Cria conta de jogador (e já devolve o token)
+      requestBody:
+        required: true
+        content: { application/json: { example: { nome: Novo Jogador, email: novo@exemplo.com, senha: abc12345, dataNascimento: '2001-02-03', elo: OURO, rotaPrincipal: ADC } } }
+      responses:
+        '201': { description: Criado, content: { application/json: { schema: { $ref: '#/components/schemas/Session' } } } }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '409': { $ref: '#/components/responses/Conflict' }
+  /auth/me:
+    get: { tags: [Auth], summary: Usuário logado, responses: { '200': { description: OK }, '401': { $ref: '#/components/responses/Unauthorized' } } }
+
+  /jogadores:
+    get:
+      tags: [Jogadores]
+      summary: Lista jogadores (pesquisa, filtros, ordenação e paginação) — perfis admin/editor
+      parameters:
+        - $ref: '#/components/parameters/q'
+        - $ref: '#/components/parameters/page'
+        - $ref: '#/components/parameters/limit'
+        - $ref: '#/components/parameters/sort'
+        - { name: elo, in: query, schema: { type: string } }
+        - { name: rota, in: query, schema: { type: string } }
+        - { name: uf, in: query, schema: { type: string } }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { type: object, properties: { data: { type: array, items: { $ref: '#/components/schemas/Jogador' } }, pagination: { $ref: '#/components/schemas/Pagination' } } }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+    post:
+      tags: [Jogadores]
+      summary: Cadastra jogador
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/JogadorInput' } } } }
+      responses:
+        '201': { description: Criado (cabeçalho Location com a URL do recurso), content: { application/json: { schema: { $ref: '#/components/schemas/Jogador' } } } }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '409': { $ref: '#/components/responses/Conflict' }
+  /jogadores/{id}:
+    parameters: [ { $ref: '#/components/parameters/id' } ]
+    get:
+      tags: [Jogadores]
+      summary: Detalhe do jogador
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/Jogador' } } } }
+        '404': { $ref: '#/components/responses/NotFound' }
+    put:
+      tags: [Jogadores]
+      summary: Altera o jogador (substituição completa)
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/JogadorInput' } } } }
+      responses:
+        '200': { description: OK }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    patch:
+      tags: [Jogadores]
+      summary: Altera parcialmente (só os campos enviados)
+      requestBody: { content: { application/json: { example: { elo: DIAMANTE } } } }
+      responses: { '200': { description: OK }, '404': { $ref: '#/components/responses/NotFound' } }
+    delete:
+      tags: [Jogadores]
+      summary: Exclui o jogador
+      responses:
+        '204': { description: Excluído (sem corpo) }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+  /lol/campeoes:
+    get:
+      tags: [LoL]
+      security: []
+      summary: Lista campeões (dados oficiais do Data Dragon, com cache offline)
+      parameters: [ { $ref: '#/components/parameters/q' }, { name: tag, in: query, schema: { type: string, enum: [Assassin, Fighter, Mage, Marksman, Support, Tank] } }, { $ref: '#/components/parameters/page' }, { $ref: '#/components/parameters/limit' } ]
+      responses: { '200': { description: OK } }
+  /lol/campeoes/{id}:
+    get:
+      tags: [LoL]
+      security: []
+      parameters: [ { name: id, in: path, required: true, schema: { type: string }, example: Ahri } ]
+      summary: Detalhe do campeão
+      responses: { '200': { description: OK }, '404': { $ref: '#/components/responses/NotFound' } }
+  /lol/catalogo:
+    get: { tags: [LoL], security: [], summary: 'Itens, árvore de runas e feitiços (editor de builds)', responses: { '200': { description: OK } } }
+  /lol/analise:
+    get:
+      tags: [LoL]
+      security: []
+      summary: Análise do confronto (visitante ou logado)
+      parameters:
+        - { name: campeao, in: query, required: true, schema: { type: string }, example: Garen }
+        - { name: rota, in: query, required: true, schema: { type: string, enum: [TOP, JUNGLE, MID, ADC, SUPPORT] }, example: TOP }
+        - { name: inimigos, in: query, schema: { type: string }, description: Até 5 ids separados por vírgula, example: 'Teemo,Morgana,Soraka' }
+      responses:
+        '200':
+          description: Runas, feitiços, itens (base + situacionais), dicas e alertas
+          content:
+            application/json:
+              example:
+                champion: { id: Garen, name: Garen }
+                role: TOP
+                source: curated
+                runes: { primary: { path: { id: 8000, name: Precisão }, keystone: { id: 8010, name: Conquistador } } }
+                items: { situational: [ { item: { id: 6609, name: Chempunk Chainsword }, reasons: [ 'Cura alta em Soraka — corte com Ferida Dolorosa.' ] } ] }
+                enemies: [ { champion: { id: Teemo }, threat: high, tips: [ { type: matchup, text: '...' } ] } ]
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /me/builds:
+    get:
+      tags: [Builds salvas]
+      summary: Builds salvas do usuário logado
+      responses: { '200': { description: OK }, '401': { $ref: '#/components/responses/Unauthorized' } }
+    post:
+      tags: [Builds salvas]
+      summary: Salva uma build
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/BuildSalvaInput' } } } }
+      responses: { '201': { description: Criado }, '400': { $ref: '#/components/responses/BadRequest' } }
+  /me/builds/{id}:
+    parameters: [ { $ref: '#/components/parameters/id' } ]
+    get: { tags: [Builds salvas], summary: Detalhe, responses: { '200': { description: OK }, '404': { $ref: '#/components/responses/NotFound' } } }
+    put:
+      tags: [Builds salvas]
+      summary: Altera
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/BuildSalvaInput' } } } }
+      responses: { '200': { description: OK }, '404': { $ref: '#/components/responses/NotFound' } }
+    delete: { tags: [Builds salvas], summary: Exclui, responses: { '204': { description: Excluído }, '404': { $ref: '#/components/responses/NotFound' } } }
+
+  /parceiros:
+    get: { tags: [Parceiros], summary: Lista (admin/financeiro), parameters: [ { $ref: '#/components/parameters/q' }, { $ref: '#/components/parameters/page' }, { $ref: '#/components/parameters/limit' }, { name: tipo, in: query, schema: { type: string } } ], responses: { '200': { description: OK } } }
+    post:
+      tags: [Parceiros]
+      summary: Cadastra
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/ParceiroInput' } } } }
+      responses: { '201': { description: Criado }, '400': { $ref: '#/components/responses/BadRequest' }, '409': { $ref: '#/components/responses/Conflict' } }
+  /parceiros/{id}:
+    parameters: [ { $ref: '#/components/parameters/id' } ]
+    get: { tags: [Parceiros], summary: Detalhe, responses: { '200': { description: OK }, '404': { $ref: '#/components/responses/NotFound' } } }
+    put: { tags: [Parceiros], summary: Altera, requestBody: { content: { application/json: { schema: { $ref: '#/components/schemas/ParceiroInput' } } } }, responses: { '200': { description: OK } } }
+    delete: { tags: [Parceiros], summary: Exclui, responses: { '204': { description: Excluído } } }
+
+  /conteudo/builds:
+    get: { tags: [Conteúdo], summary: Builds curadas (admin/editor), responses: { '200': { description: OK } } }
+    post: { tags: [Conteúdo], summary: Cria build curada, requestBody: { content: { application/json: { schema: { $ref: '#/components/schemas/BuildCuradaInput' } } } }, responses: { '201': { description: Criado }, '409': { $ref: '#/components/responses/Conflict' } } }
+  /conteudo/builds/{id}:
+    parameters: [ { $ref: '#/components/parameters/id' } ]
+    get: { tags: [Conteúdo], summary: Detalhe, responses: { '200': { description: OK } } }
+    put: { tags: [Conteúdo], summary: Altera, requestBody: { content: { application/json: { schema: { $ref: '#/components/schemas/BuildCuradaInput' } } } }, responses: { '200': { description: OK } } }
+    delete: { tags: [Conteúdo], summary: Exclui, responses: { '204': { description: Excluído } } }
+  /conteudo/dicas:
+    get: { tags: [Conteúdo], summary: Dicas (admin/editor), parameters: [ { name: tipo, in: query, schema: { type: string } }, { name: campeao, in: query, schema: { type: string } } ], responses: { '200': { description: OK } } }
+    post: { tags: [Conteúdo], summary: Cria dica, requestBody: { content: { application/json: { schema: { $ref: '#/components/schemas/DicaInput' } } } }, responses: { '201': { description: Criado } } }
+  /conteudo/dicas/{id}:
+    parameters: [ { $ref: '#/components/parameters/id' } ]
+    get: { tags: [Conteúdo], summary: Detalhe, responses: { '200': { description: OK } } }
+    put: { tags: [Conteúdo], summary: Altera, requestBody: { content: { application/json: { schema: { $ref: '#/components/schemas/DicaInput' } } } }, responses: { '200': { description: OK } } }
+    delete: { tags: [Conteúdo], summary: Exclui, responses: { '204': { description: Excluído } } }
+
+  /loja/skins:
+    get:
+      tags: [Loja]
+      security: []
+      summary: Vitrine de skins (opcionalmente de um campeão)
+      parameters: [ { name: campeao, in: query, schema: { type: string }, example: Ahri } ]
+      responses: { '200': { description: 'Lista com nome oficial, raridade, preço, bônus irônico, estoque e jaPossui' } }
+  /loja/compras:
+    post:
+      tags: [Loja]
+      summary: 'Compra (jogador logado) — gera venda, baixa de estoque, conta a receber e comissão a pagar'
+      requestBody:
+        required: true
+        content: { application/json: { example: { itens: [16], pagamento: BOLETO, canal: SITE } } }
+      responses:
+        '201': { description: Pedido criado }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+  /loja/minhas-skins:
+    get: { tags: [Loja], summary: Skins compradas pelo jogador logado, responses: { '200': { description: OK }, '401': { $ref: '#/components/responses/Unauthorized' } } }
+  /lol/campeoes/{id}/skins:
+    get:
+      tags: [Skins (produtos)]
+      security: []
+      summary: Skins oficiais do campeão (Data Dragon)
+      parameters: [ { name: id, in: path, required: true, schema: { type: string }, example: Jinx } ]
+      responses: { '200': { description: OK } }
+  /produtos:
+    get: { tags: [Skins (produtos)], summary: Catálogo de skins (admin/financeiro), parameters: [ { $ref: '#/components/parameters/q' }, { name: raridade, in: query, schema: { type: string } }, { name: campeao, in: query, schema: { type: string } } ], responses: { '200': { description: OK } } }
+    post:
+      tags: [Skins (produtos)]
+      summary: Cadastra skin
+      requestBody:
+        required: true
+        content: { application/json: { example: { campeaoId: Jinx, skinNum: 4, nome: Star Guardian Jinx, raridade: LENDARIA, preco: 59.9, parceiroId: 1, bonusPt: 'Aumenta a vontade de jogar só mais uma.', bonusEn: 'Increases the urge to play just one more.', estoqueInicial: 10 } } }
+      responses: { '201': { description: Criado }, '400': { $ref: '#/components/responses/BadRequest' }, '409': { $ref: '#/components/responses/Conflict' } }
+  /produtos/{id}:
+    parameters: [ { $ref: '#/components/parameters/id' } ]
+    get: { tags: [Skins (produtos)], summary: Detalhe, responses: { '200': { description: OK }, '404': { $ref: '#/components/responses/NotFound' } } }
+    put: { tags: [Skins (produtos)], summary: Altera, responses: { '200': { description: OK } } }
+    delete: { tags: [Skins (produtos)], summary: Exclui (409 se já foi vendida — desative), responses: { '204': { description: Excluído }, '409': { $ref: '#/components/responses/Conflict' } } }
+  /erp/dashboard:
+    get: { tags: [ERP], summary: Indicadores do painel (admin/editor/financeiro), responses: { '200': { description: OK } } }
+  /erp/vendas:
+    get: { tags: [ERP], summary: Vendas (admin/financeiro), responses: { '200': { description: OK } } }
+  /erp/estoque:
+    get: { tags: [ERP], summary: Saldo de estoque (admin/financeiro), responses: { '200': { description: OK } } }
+  /erp/estoque/movimentos:
+    get: { tags: [ERP], summary: Movimentações de estoque, responses: { '200': { description: OK } } }
+    post:
+      tags: [ERP]
+      summary: Reposição (ENTRADA) ou AJUSTE de estoque
+      requestBody: { content: { application/json: { example: { produtoId: 1, tipo: ENTRADA, quantidade: 10, motivo: Reposição do ateliê } } } }
+      responses: { '201': { description: Criado }, '400': { $ref: '#/components/responses/BadRequest' } }
+  /erp/financeiro/{id}/pagar:
+    patch:
+      tags: [ERP]
+      summary: Baixa de conta (se for a conta a receber de um boleto, a venda vira PAGA)
+      parameters: [ { $ref: '#/components/parameters/id' } ]
+      responses: { '200': { description: OK }, '404': { $ref: '#/components/responses/NotFound' }, '409': { $ref: '#/components/responses/Conflict' } }
+  /erp/financeiro:
+    get: { tags: [ERP], summary: Contas a pagar/receber (admin/financeiro), parameters: [ { name: tipo, in: query, schema: { type: string, enum: [PAGAR, RECEBER] } } ], responses: { '200': { description: OK } } }
+  /erp/usuarios:
+    get: { tags: [ERP], summary: Usuários e perfis (admin), responses: { '200': { description: OK } } }
+  /erp/logs:
+    get: { tags: [ERP], summary: Log de ações (admin), parameters: [ { name: acao, in: query, schema: { type: string } } ], responses: { '200': { description: OK } } }
