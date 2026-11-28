@@ -481,3 +481,16 @@ table.data .portrait-fallback, table.data img { width: 2rem; height: 2rem; flex:
 @media (min-width: 1200px) { .skin-grid { grid-template-columns: repeat(5, minmax(0, 1fr)); } }
 .skin-preview img, .skin-preview .portrait-fallback { width: 6rem; aspect-ratio: 308 / 560; object-fit: cover; border: 1px solid var(--gold); }
 .mb-1 { margin-bottom: 1rem; }
+
+/* ---------- ajustes do ERP no celular ---------- */
+.nav-toggle { flex: none; }
+table.data td .cell { min-width: 0; text-align: right; overflow-wrap: anywhere; }
+@media (max-width: 575.98px) {
+  .erp-header { gap: 0.4rem; padding: 0 0.5rem; }
+  .erp-header .brand span { display: none; }          /* só o logotipo */
+  .erp-header .lang-select { max-width: 6.5rem; padding-right: 1.5rem; font-size: 0.78rem; }
+  .erp-header .btn-sm { padding: 0.3rem 0.55rem; font-size: 0.7rem; }
+}
+@media (min-width: 768px) { table.data td .cell { text-align: left; } }
+
+@media (min-width: 1200px) { table.data td.actions .btn-group { flex-wrap: nowrap; } }

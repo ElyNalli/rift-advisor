@@ -50,7 +50,11 @@
     "PRODUCT_EXISTS": "Esta skin ya está registrada.",
     "ALREADY_OWNED": "Ya tienes esta skin.",
     "OUT_OF_STOCK": "Skin agotada.",
-    "NOT_ZERO": "La cantidad no puede ser cero."
+    "NOT_ZERO": "La cantidad no puede ser cero.",
+    "EMAIL_IN_USE": "Este correo ya está registrado.",
+    "CPF_IN_USE": "Este CPF ya está registrado.",
+    "CNPJ_IN_USE": "Este CNPJ ya está registrado.",
+    "BUILD_EXISTS": "Ya existe una build para este campeón en esta línea."
   },
   "fields": {
     "nome": "nombre",

@@ -83,7 +83,11 @@ export function showErrors(form, errors) {
 }
 
 /** Converte os erros devolvidos pela API (details[]) para o formato {campo: mensagem} */
-export const apiErrorsToMap = (err) => Object.fromEntries((err.details || []).map((d) => [d.field, d.message]));
+export const apiErrorsToMap = (err) => Object.fromEntries((err.details || []).map((d) => [
+  d.field,
+  // Se a API devolver só a chave (ex.: "validation.EMAIL_IN_USE"), usa a mensagem geral do erro
+  !d.message || /^[a-z]+\.[A-Z_]+$/.test(d.message) ? err.message : d.message,
+]));
 
 /** ViaCEP (API pública): preenche cidade/UF a partir do CEP */
 export async function lookupCep(cep) {

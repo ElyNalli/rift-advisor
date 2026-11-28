@@ -56,7 +56,7 @@ export function createCrud(cfg) {
       <thead><tr>${cfg.columns.map((c) => `<th scope="col">${c.sort
         ? `<button type="button" class="th-sort" data-sort="${c.sort}">${esc(t(c.label))}${sortIndicator(c)}</button>`
         : esc(t(c.label))}</th>`).join('')}${actions ? `<th scope="col"><span class="sr-only">${esc(t('common.actions'))}</span></th>` : ''}</tr></thead>
-      <tbody>${state.rows.map((row) => `<tr>${cfg.columns.map((c) => `<td data-label="${esc(t(c.label))}">${c.render ? c.render(row) : esc(row[c.key] ?? '—')}</td>`).join('')}
+      <tbody>${state.rows.map((row) => `<tr>${cfg.columns.map((c) => `<td data-label="${esc(t(c.label))}"><span class="cell">${c.render ? c.render(row) : esc(row[c.key] ?? '—')}</span></td>`).join('')}
         ${actions ? `<td class="actions"><div class="btn-group" style="justify-content:flex-end">
           ${(cfg.rowActions || []).map((a, i) => (!a.show(row) ? '' : `<button type="button" class="btn btn-sm ${a.cls || ''}" data-action="${i}" data-id="${row.id}">${esc(t(a.label))}</button>`)).join('')}
           ${!cfg.readOnly || cfg.detail ? `<button type="button" class="btn btn-sm btn-ghost" data-view="${row.id}">${esc(t('common.view'))}</button>` : ''}
