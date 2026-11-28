@@ -6,7 +6,7 @@ import { useEffect, useState } from 'react';
 import { Alert, KeyboardAvoidingView, Platform, ScrollView, Text, TextInput, View } from 'react-native';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useTranslation } from 'react-i18next';
-import { api } from '../services/api';
+import { api, getCached } from '../services/api';
 import { fmt } from '../i18n';
 import { Avatar, Button, Chip, ErrorView, Loading, Muted, Panel, styles } from '../components/ui';
 import { colors } from '../theme';
@@ -26,6 +26,7 @@ export default function BuildForm() {
   const [loadError, setLoadError] = useState(null);
   const [saving, setSaving] = useState(false);
   const [deleting, setDeleting] = useState(false);
+  const [champ, setChamp] = useState(null);
   const campeaoId = p.campeaoId || build?.campeaoId;
   const inimigos = p.inimigos !== undefined ? String(p.inimigos).split(',').filter(Boolean) : build?.inimigos || [];
 
@@ -46,6 +47,13 @@ export default function BuildForm() {
     }
   }
   useEffect(() => { load(); }, [p.id]);
+  // Em uma build nova ainda não há "build.campeao": busca o campeão (com cache) para mostrar a imagem
+  useEffect(() => {
+    if (editing || !p.campeaoId) return;
+    getCached('/lol/campeoes?limit=200', 'champions')
+      .then((r) => setChamp(r.data.data.find((c) => c.id === p.campeaoId) || null))
+      .catch(() => {});
+  }, [p.campeaoId]);
   useEffect(() => { if (!editing && !nome && p.campeaoId) setNome(`${p.campeaoId} ${p.rota ? t(`roles.${p.rota}`) : ''}`.trim()); }, []);
 
   async function submit() {
@@ -97,7 +105,7 @@ export default function BuildForm() {
       <ScrollView contentContainerStyle={{ padding: 16 }} keyboardShouldPersistTaps="handled">
         <Panel>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-            <Avatar uri={build?.campeao?.image?.square} name={build?.campeao?.name || campeaoId} size={52} />
+            <Avatar uri={(build?.campeao || champ)?.image?.square} name={(build?.campeao || champ)?.name || campeaoId} size={52} />
             <View style={{ flex: 1 }}>
               <Muted>{t('form.champion')}</Muted>
               <Text style={{ color: colors.goldLight, fontSize: 18, fontWeight: '700' }}>{build?.campeao?.name || campeaoId}</Text>
